@@ -1,0 +1,157 @@
+import React, { createContext, useContext, useReducer } from 'react'
+
+const TripContext = createContext()
+
+const initialState = {
+  itineraries: [],
+  currentItineraryId: null,
+  // Legacy support - will be moved to current itinerary
+  participants: [],
+  expenses: [],
+  itinerary: [],
+  tickets: []
+}
+
+function tripReducer(state, action) {
+  switch (action.type) {
+    case 'CREATE_ITINERARY':
+      const newItinerary = {
+        ...action.payload,
+        id: Date.now(),
+        participants: [],
+        expenses: [],
+        stops: [],
+        tickets: []
+      }
+      return {
+        ...state,
+        itineraries: [...state.itineraries, newItinerary]
+      }
+    case 'SELECT_ITINERARY':
+      const selectedItinerary = state.itineraries.find(it => it.id === action.payload)
+      return {
+        ...state,
+        currentItineraryId: action.payload,
+        // Update legacy state for backward compatibility
+        participants: selectedItinerary?.participants || [],
+        expenses: selectedItinerary?.expenses || [],
+        itinerary: selectedItinerary?.stops || [],
+        tickets: selectedItinerary?.tickets || []
+      }
+    case 'ADD_PARTICIPANT':
+      if (!state.currentItineraryId) return state
+      return {
+        ...state,
+        participants: [...state.participants, { ...action.payload, id: Date.now() }],
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? { ...it, participants: [...it.participants, { ...action.payload, id: Date.now() }] }
+            : it
+        )
+      }
+    case 'REMOVE_PARTICIPANT':
+      if (!state.currentItineraryId) return state
+      return {
+        ...state,
+        participants: state.participants.filter(p => p.id !== action.payload),
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? { ...it, participants: it.participants.filter(p => p.id !== action.payload) }
+            : it
+        )
+      }
+    case 'ADD_EXPENSE':
+      if (!state.currentItineraryId) return state
+      return {
+        ...state,
+        expenses: [...state.expenses, { ...action.payload, id: Date.now() }],
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? { ...it, expenses: [...it.expenses, { ...action.payload, id: Date.now() }] }
+            : it
+        )
+      }
+    case 'ADD_ITINERARY_STOP':
+      if (!state.currentItineraryId) return state
+      return {
+        ...state,
+        itinerary: [...state.itinerary, { ...action.payload, id: Date.now() }],
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? { ...it, stops: [...it.stops, { ...action.payload, id: Date.now() }] }
+            : it
+        )
+      }
+    case 'UPDATE_ITINERARY_STOP':
+      if (!state.currentItineraryId) return state
+      return {
+        ...state,
+        itinerary: state.itinerary.map(stop =>
+          stop.id === action.payload.id ? { ...stop, ...action.payload } : stop
+        ),
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? {
+                ...it,
+                stops: it.stops.map(stop =>
+                  stop.id === action.payload.id ? { ...stop, ...action.payload } : stop
+                )
+              }
+            : it
+        )
+      }
+    case 'ADD_TICKET':
+      if (!state.currentItineraryId) return state
+      return {
+        ...state,
+        tickets: [...state.tickets, { ...action.payload, id: Date.now() }],
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? { ...it, tickets: [...it.tickets, { ...action.payload, id: Date.now() }] }
+            : it
+        )
+      }
+    case 'UPDATE_TICKET_STATUS':
+      if (!state.currentItineraryId) return state
+      return {
+        ...state,
+        tickets: state.tickets.map(ticket =>
+          ticket.id === action.payload.id
+            ? { ...ticket, purchased: action.payload.purchased }
+            : ticket
+        ),
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? {
+                ...it,
+                tickets: it.tickets.map(ticket =>
+                  ticket.id === action.payload.id
+                    ? { ...ticket, purchased: action.payload.purchased }
+                    : ticket
+                )
+              }
+            : it
+        )
+      }
+    default:
+      return state
+  }
+}
+
+export function TripProvider({ children }) {
+  const [state, dispatch] = useReducer(tripReducer, initialState)
+
+  return (
+    <TripContext.Provider value={{ state, dispatch }}>
+      {children}
+    </TripContext.Provider>
+  )
+}
+
+export function useTrip() {
+  const context = useContext(TripContext)
+  if (!context) {
+    throw new Error('useTrip must be used within a TripProvider')
+  }
+  return context
+}

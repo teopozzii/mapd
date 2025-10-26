@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useTrip } from '../context/TripContext'
-import { Plus, Users, Mail, Phone, Trash2, UserCheck, UserX, X } from 'lucide-react'
+import { Plus, Users, Mail, Phone, Trash2, UserCheck, UserX, X, DollarSign, TrendingUp, TrendingDown } from 'lucide-react'
+import { getParticipantExpenseTotal, getParticipantBalance, getParticipantExpenses } from '../utils/expenseUtils'
 
 const Participants = () => {
   const { state, dispatch } = useTrip()
@@ -291,8 +292,35 @@ const Participants = () => {
                               <span>{participant.phone}</span>
                             </div>
                           )}
-                          <div className="text-xs text-gray-500 mt-2">
-                            {getParticipantStops(participant).length} stops joined • Click to view details
+                          <div className="flex items-center justify-between mt-3 pt-2 border-t">
+                            <div className="text-xs text-gray-500">
+                              {getParticipantStops(participant).length} stops joined • Click to view details
+                            </div>
+                            <div className="flex items-center space-x-3 text-sm">
+                              <div className="flex items-center space-x-1">
+                                <DollarSign className="h-4 w-4 text-green-600" />
+                                <span className="text-green-600 font-medium">
+                                  €{getParticipantExpenseTotal(state.expenses, participant.id).toFixed(0)}
+                                </span>
+                              </div>
+                              {(() => {
+                                const balance = getParticipantBalance(state.expenses, state.participants, participant.id)
+                                return balance !== 0 && (
+                                  <div className={`flex items-center space-x-1 ${
+                                    balance > 0 ? 'text-green-600' : 'text-red-600'
+                                  }`}>
+                                    {balance > 0 ? (
+                                      <TrendingUp className="h-4 w-4" />
+                                    ) : (
+                                      <TrendingDown className="h-4 w-4" />
+                                    )}
+                                    <span className="font-medium">
+                                      €{Math.abs(balance).toFixed(0)}
+                                    </span>
+                                  </div>
+                                )
+                              })()}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -484,6 +512,67 @@ const Participants = () => {
                   </div>
                 </div>
               )}
+
+              {/* Financial Summary */}
+              <div className="mb-6">
+                <h4 className="font-medium text-gray-900 mb-3">Financial Summary</h4>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-gray-600">Total Expenses</p>
+                      <p className="text-lg font-semibold text-green-600">
+                        €{getParticipantExpenseTotal(state.expenses, selectedParticipant.id).toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600">Balance</p>
+                      {(() => {
+                        const balance = getParticipantBalance(state.expenses, state.participants, selectedParticipant.id)
+                        return (
+                          <p className={`text-lg font-semibold ${
+                            balance > 0 ? 'text-green-600' : balance < 0 ? 'text-red-600' : 'text-gray-600'
+                          }`}>
+                            {balance > 0 ? '+' : ''}€{balance.toFixed(2)}
+                          </p>
+                        )
+                      })()}
+                    </div>
+                  </div>
+                  
+                  {/* Expense History */}
+                  {(() => {
+                    const participantExpenses = getParticipantExpenses(state.expenses, selectedParticipant.id)
+                    return participantExpenses.length > 0 && (
+                      <div className="mt-4 pt-4 border-t">
+                        <p className="text-sm font-medium text-gray-700 mb-2">Recent Expenses</p>
+                        <div className="space-y-2 max-h-32 overflow-y-auto">
+                          {participantExpenses.slice(0, 5).map((expense) => {
+                            const stop = state.itinerary.find(s => s.id === expense.stopId)
+                            return (
+                              <div key={expense.id} className="flex justify-between items-center text-sm">
+                                <div>
+                                  <span className="font-medium">{expense.description}</span>
+                                  {stop && (
+                                    <span className="text-gray-500 ml-2">@ {stop.name}</span>
+                                  )}
+                                </div>
+                                <span className="text-green-600 font-medium">
+                                  €{expense.perPersonAmount.toFixed(2)}
+                                </span>
+                              </div>
+                            )
+                          })}
+                          {participantExpenses.length > 5 && (
+                            <p className="text-xs text-gray-500 text-center">
+                              +{participantExpenses.length - 5} more expenses
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })()}
+                </div>
+              </div>
 
               {/* Joined Stops */}
               <div>

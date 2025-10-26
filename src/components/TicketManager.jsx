@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { useTrip } from '../context/TripContext'
 import { X, Plus, Ticket, ShoppingCart, Check, Clock, DollarSign, MapPin, Edit3, Calendar } from 'lucide-react'
+import { getStopExpenses, getStopExpenseTotal, getStopExpenseCount } from '../utils/expenseUtils'
+import ExpenseForm from './ExpenseForm'
 
 const TicketManager = ({ stop, onClose }) => {
   const { state, dispatch } = useTrip()
@@ -10,6 +12,7 @@ const TicketManager = ({ stop, onClose }) => {
   const [showTicketForm, setShowTicketForm] = useState(false)
   const [showProviders, setShowProviders] = useState(false)
   const [showEditForm, setShowEditForm] = useState(false)
+  const [showExpenseForm, setShowExpenseForm] = useState(false)
   const [selectedProvider, setSelectedProvider] = useState(null)
   const [editForm, setEditForm] = useState({
     name: stop.name,
@@ -54,6 +57,7 @@ const TicketManager = ({ stop, onClose }) => {
   }
 
   const stopTickets = tickets.filter(ticket => ticket.stopId === stop.id)
+  const stopExpenses = getStopExpenses(state.expenses, stop.id)
 
   const handleProviderSelect = (provider) => {
     setSelectedProvider(provider)
@@ -155,6 +159,21 @@ const TicketManager = ({ stop, onClose }) => {
               }`}
             >
               Tickets & Transportation
+            </button>
+            <button
+              onClick={() => setActiveTab('expenses')}
+              className={`py-4 px-2 border-b-2 font-medium text-sm ${
+                activeTab === 'expenses'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Expenses
+              {getStopExpenseCount(state.expenses, stop.id) > 0 && (
+                <span className="ml-2 bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">
+                  €{getStopExpenseTotal(state.expenses, stop.id).toFixed(0)}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -262,7 +281,7 @@ const TicketManager = ({ stop, onClose }) => {
                       )}
                     </div>
                     <div className="text-right">
-                      <p className="text-2xl font-bold text-green-600">${ticket.price}</p>
+                      <p className="text-2xl font-bold text-green-600">€{ticket.price}</p>
                       {!ticket.purchased && (
                         <button
                           onClick={() => handlePurchase(ticket.id)}
@@ -284,6 +303,103 @@ const TicketManager = ({ stop, onClose }) => {
               ))}
             </div>
           )}
+            </>
+          )}
+
+          {activeTab === 'expenses' && (
+            <>
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h3 className="text-xl font-semibold">Stop Expenses</h3>
+                  {getStopExpenseCount(state.expenses, stop.id) > 0 && (
+                    <p className="text-sm text-gray-600 mt-1">
+                      Total: <span className="font-semibold text-green-600">
+                        €{getStopExpenseTotal(state.expenses, stop.id).toFixed(2)}
+                      </span> ({getStopExpenseCount(state.expenses, stop.id)} expenses)
+                    </p>
+                  )}
+                </div>
+                <button
+                  onClick={() => setShowExpenseForm(true)}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-green-700"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Expense</span>
+                </button>
+              </div>
+
+              {stopExpenses.length === 0 ? (
+                <div className="text-center py-8">
+                  <DollarSign className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500">No expenses recorded for this stop yet</p>
+                  <p className="text-sm text-gray-400 mt-2">
+                    Add expenses to track spending for this location
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {stopExpenses.map((expense) => {
+                    const participants = state.participants.filter(p => 
+                      expense.splitBetween.includes(p.id)
+                    )
+                    const paidBy = state.participants.find(p => p.id === expense.paidBy)
+                    
+                    return (
+                      <div key={expense.id} className="border rounded-lg p-4 bg-white">
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <div className="flex items-center space-x-3 mb-2">
+                              <h4 className="font-semibold text-lg">{expense.description}</h4>
+                              <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                                {expense.category}
+                              </span>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <p className="text-gray-600">Paid by</p>
+                                <p className="font-medium">{paidBy?.name || 'Unknown'}</p>
+                              </div>
+                              <div>
+                                <p className="text-gray-600">Date</p>
+                                <p className="font-medium">{expense.date}</p>
+                              </div>
+                              <div>
+                                <p className="text-gray-600">Split between</p>
+                                <p className="font-medium">
+                                  {participants.map(p => p.name).join(', ')}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-gray-600">Per person</p>
+                                <p className="font-medium text-green-600">
+                                  €{expense.perPersonAmount.toFixed(2)}
+                                </p>
+                              </div>
+                            </div>
+                            
+                            {expense.notes && (
+                              <div className="mt-3 pt-3 border-t">
+                                <p className="text-sm text-gray-600">Notes</p>
+                                <p className="text-sm">{expense.notes}</p>
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div className="text-right ml-4">
+                            <p className="text-2xl font-bold text-green-600">
+                              €{expense.amount.toFixed(2)}
+                            </p>
+                            <p className="text-sm text-gray-500">
+                              {participants.length} {participants.length === 1 ? 'person' : 'people'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </>
           )}
         </div>
@@ -342,7 +458,7 @@ const TicketManager = ({ stop, onClose }) => {
                         </div>
                         <div className="text-right">
                           <div className="text-2xl font-bold text-green-600">
-                            ${provider.price}
+                            €{provider.price}
                           </div>
                           <button className="mt-1 bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
                             Select
@@ -441,7 +557,7 @@ const TicketManager = ({ stop, onClose }) => {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Price ($)
+                    Price (€)
                   </label>
                   <input
                     type="number"
@@ -481,6 +597,33 @@ const TicketManager = ({ stop, onClose }) => {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Expense Form */}
+        {showExpenseForm && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[10002]">
+            <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+              <div className="p-6 border-b">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-xl font-semibold">Add Expense for {stop.name}</h3>
+                  <button
+                    onClick={() => setShowExpenseForm(false)}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+              </div>
+              
+              <div className="p-6">
+                <ExpenseForm
+                  onSubmit={() => setShowExpenseForm(false)}
+                  onCancel={() => setShowExpenseForm(false)}
+                  defaultStopId={stop.id}
+                />
+              </div>
             </div>
           </div>
         )}

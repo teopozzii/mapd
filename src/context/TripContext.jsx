@@ -79,12 +79,59 @@ function tripReducer(state, action) {
       }
     case 'ADD_EXPENSE':
       if (!state.currentItineraryId) return state
+      const newExpense = {
+        ...action.payload,
+        id: Date.now(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        // Calculate per-person amount
+        perPersonAmount: action.payload.splitBetween?.length > 0 
+          ? parseFloat(action.payload.amount) / action.payload.splitBetween.length
+          : parseFloat(action.payload.amount)
+      }
       return {
         ...state,
-        expenses: [...state.expenses, { ...action.payload, id: Date.now() }],
+        expenses: [...state.expenses, newExpense],
         itineraries: state.itineraries.map(it =>
           it.id === state.currentItineraryId
-            ? { ...it, expenses: [...it.expenses, { ...action.payload, id: Date.now() }] }
+            ? { ...it, expenses: [...it.expenses, newExpense] }
+            : it
+        )
+      }
+    case 'UPDATE_EXPENSE':
+      if (!state.currentItineraryId) return state
+      const updatedExpense = {
+        ...action.payload,
+        updatedAt: new Date().toISOString(),
+        // Recalculate per-person amount
+        perPersonAmount: action.payload.splitBetween?.length > 0 
+          ? parseFloat(action.payload.amount) / action.payload.splitBetween.length
+          : parseFloat(action.payload.amount)
+      }
+      return {
+        ...state,
+        expenses: state.expenses.map(expense =>
+          expense.id === action.payload.id ? updatedExpense : expense
+        ),
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? {
+                ...it,
+                expenses: it.expenses.map(expense =>
+                  expense.id === action.payload.id ? updatedExpense : expense
+                )
+              }
+            : it
+        )
+      }
+    case 'DELETE_EXPENSE':
+      if (!state.currentItineraryId) return state
+      return {
+        ...state,
+        expenses: state.expenses.filter(expense => expense.id !== action.payload),
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? { ...it, expenses: it.expenses.filter(expense => expense.id !== action.payload) }
             : it
         )
       }

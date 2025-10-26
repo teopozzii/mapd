@@ -177,6 +177,23 @@ This is the most complex part of your app - it compares fake airline/train price
   - Their contact information
   - All stops they've joined (in chronological order)
   - Past vs. future stops with visual indicators
+  - **NEW**: Financial summary showing expenses they're involved in
+
+### The Enhanced Expense System (IMPLEMENTED)
+- **Two-level navigation**: 
+  - **Landing menu**: Grid of boxes showing "All Expenses" and each stop with totals (like itinerary selection)
+  - **Quick dropdown**: When viewing expenses, use the dropdown at the top to switch between views
+- **Context-aware adding**: 
+  - From "All Expenses": New expenses default to "No stop selected"
+  - From a specific stop: New expenses default to that stop
+- **Smart participant selection**: If you select a stop, only participants who joined that stop can be included in the expense
+- **Dual view modes**: 
+  - "All Expenses": See everything grouped by stop with collapsible sections
+  - "Single Stop": Focus on just one stop's expenses with detailed breakdown
+- **Real-time calculations**: The system shows per-person amounts as you select participants
+- **Comprehensive validation**: Helpful warnings prevent common mistakes
+- **Enhanced display**: Each expense shows who paid, who it's split between, and per-person amounts
+- **Financial tracking**: See totals per stop and per participant with detailed breakdowns
 
 ## Getting Help
 

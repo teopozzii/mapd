@@ -43,6 +43,7 @@ case 'NEW_ACTION':
 - [ ] Add to `docs/architecture.md` action list
 - [ ] Test with no itinerary selected
 - [ ] Test with multiple itineraries
+- [ ] **NEW**: For expense actions, validate stop-participant relationships
 
 ## UI Changes Checklist
 
@@ -58,6 +59,7 @@ case 'NEW_ACTION':
 - [ ] Verify props contract hasn't changed
 - [ ] Test in different itinerary states
 - [ ] Ensure responsive design still works
+- [ ] **NEW**: For expense-related changes, verify stop-participant data integrity
 
 ## Page Changes Checklist
 
@@ -116,11 +118,13 @@ case 'NEW_ACTION':
 - [ ] Can switch between itineraries
 - [ ] Can add stops to map
 - [ ] Can open stop details/tickets
-- [ ] Can add expenses
+- [ ] Can add expenses (with stop selection)
 - [ ] Can add participants
 - [ ] Dashboard shows correct data
 - [ ] Past/future stops display correctly
 - [ ] All modals open and close properly
+- [ ] **NEW**: Expense-stop-participant relationships work correctly
+- [ ] **NEW**: Financial summaries calculate properly
 
 ### Cross-Browser Testing (When Possible)
 - [ ] Chrome/Safari/Firefox

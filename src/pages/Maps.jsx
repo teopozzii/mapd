@@ -1,8 +1,9 @@
 import React, { useState, useCallback } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMapEvents } from 'react-leaflet'
 import { useTrip } from '../context/TripContext'
-import { MapPin, Calendar } from 'lucide-react'
+import { MapPin, Calendar, DollarSign, Plus } from 'lucide-react'
 import TicketManager from '../components/TicketManager'
+import { getStopExpenseTotal, getStopExpenseCount } from '../utils/expenseUtils'
 
 // Component to handle map clicks and mouse movement
 const MapClickHandler = ({ onMapClick, onMouseMove, hoverPosition }) => {
@@ -328,6 +329,19 @@ const Maps = () => {
                           <h3 className="font-semibold">{stop.name}</h3>
                           <p className="text-sm text-gray-600">{stop.description}</p>
                           <p className="text-sm text-gray-500">{stop.date} {stop.time && `at ${stop.time}`}</p>
+                          {getStopExpenseCount(state.expenses, stop.id) > 0 && (
+                            <div className="mt-2 pt-2 border-t">
+                              <div className="flex items-center space-x-2 text-sm">
+                                <DollarSign className="h-4 w-4 text-green-600" />
+                                <span className="text-green-600 font-medium">
+                                  €{getStopExpenseTotal(state.expenses, stop.id).toFixed(2)}
+                                </span>
+                                <span className="text-gray-500">
+                                  ({getStopExpenseCount(state.expenses, stop.id)} expenses)
+                                </span>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </Popup>
                     </Marker>
@@ -372,6 +386,17 @@ const Maps = () => {
                                 {stop.date} {stop.time && `at ${stop.time}`}
                               </span>
                             </div>
+                            {getStopExpenseCount(state.expenses, stop.id) > 0 && (
+                              <div className="flex items-center space-x-2 mt-2">
+                                <DollarSign className="h-4 w-4 text-green-600" />
+                                <span className="text-sm text-green-600 font-medium">
+                                  €{getStopExpenseTotal(state.expenses, stop.id).toFixed(2)}
+                                </span>
+                                <span className="text-sm text-gray-500">
+                                  ({getStopExpenseCount(state.expenses, stop.id)} expenses)
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -411,6 +436,17 @@ const Maps = () => {
                                 {stop.date} {stop.time && `at ${stop.time}`}
                               </span>
                             </div>
+                            {getStopExpenseCount(state.expenses, stop.id) > 0 && (
+                              <div className="flex items-center space-x-2 mt-2">
+                                <DollarSign className="h-4 w-4 text-gray-500" />
+                                <span className="text-sm text-gray-500 font-medium">
+                                  €{getStopExpenseTotal(state.expenses, stop.id).toFixed(2)}
+                                </span>
+                                <span className="text-sm text-gray-400">
+                                  ({getStopExpenseCount(state.expenses, stop.id)} expenses)
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>

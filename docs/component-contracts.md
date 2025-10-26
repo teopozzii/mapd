@@ -266,4 +266,107 @@ Participants.jsx - People Management Page
 - Must maintain chronological sorting consistency with Maps page
 
 ### CRITICAL: Date Sorting Must Be Consistent
-The `sortStops` function must match exactly with Maps.jsx to ensure consistent ordering across the app.
+The `sortStops` function must match exactly with Maps.jsx to ensure consistent ordering across the app.## Expens
+es.jsx - Enhanced Financial Management Page
+
+### Key State (IMPLEMENTED)
+```javascript
+{
+  viewMode: 'menu' | 'expenses',    // Whether showing selection menu or expense view
+  selectedView: 'all' | 'general' | number, // Current view ('all', 'general', or stopId)
+  showForm: boolean,
+  editingExpense: Expense | null,   // For editing mode
+}
+
+// Enhanced Expense Data Structure (IMPLEMENTED)
+{
+  id: number,
+  description: string,
+  amount: number,
+  category: string,
+  date: string,
+  stopId: number | null,            // Associated stop
+  paidBy: number | null,            // Who paid (participant ID)
+  splitBetween: Array<number>,      // Participant IDs in split
+  perPersonAmount: number,          // Calculated field
+  createdAt: string,                // Creation timestamp
+  updatedAt: string                 // Last update timestamp
+}
+```
+
+### Critical Functions (IMPLEMENTED)
+- `handleViewSelect(view)` - Navigates from menu to expense view
+- `handleViewChange(view)` - Switches between expense views via dropdown
+- `handleAddExpense()` - Opens form with context-aware defaults
+- `handleEditExpense(expense)` - Opens form in edit mode
+- `handleDeleteExpense(expenseId)` - Deletes expense with confirmation
+- `getPreSelectedStopId()` - Returns stop ID based on current view context
+
+### Utility Functions (IMPLEMENTED)
+- `calculatePerPersonAmount(amount, participants)` - Real-time calculation
+- `validateExpense(expense, participants)` - Comprehensive validation
+- `groupExpensesByStop(expenses, stops)` - Groups expenses by stop
+- `calculateParticipantTotals(participantId, expenses)` - Financial summaries
+- `calculateStopTotals(stopId, expenses, participants)` - Stop financial summaries
+- `getExpensesForView(expenses, view)` - Filters expenses for current view
+
+### Enhanced Features (IMPLEMENTED)
+- **Two-tier navigation**: 
+  - Initial grid menu (like itinerary selection) with expense totals per stop
+  - Compact dropdown for quick switching when viewing expenses
+- **Context-aware forms**: Expense form defaults based on current view (All = no stop, Stop = that stop)
+- **Smart participant filtering**: Only show participants who joined selected stop
+- **Dual view modes**: "All Expenses" (grouped by stop) vs "Single Stop" (focused view)
+- **Real-time calculations**: Per-person amounts calculated and displayed instantly
+- **Comprehensive validation**: Prevents invalid participant-stop combinations with helpful warnings
+- **Enhanced expense display**: Shows participant splits, who paid, warnings for edge cases
+- **Financial summaries**: Per-participant and per-stop totals with detailed breakdowns
+
+### Integration Points
+- **Maps Page**: Show expense summaries in stop details
+- **Participants Page**: Display financial information per participant
+- **Dashboard**: Expense analytics and breakdowns
+
+### Data Relationships (CRITICAL)
+- Expenses → Stops: Optional relationship via stopId
+- Expenses → Participants: Required relationship via splitBetween array
+- Stop participation must be validated against expense participation
+- Referential integrity must be maintained when participants/stops change
+
+### Validation Rules (MUST IMPLEMENT)
+1. If stopId is selected, at least one participant in splitBetween must have joined that stop
+2. paidBy participant must be included in splitBetween (or system should ask)
+3. splitBetween array must contain at least one participant
+4. Amount must be positive and reasonable
+5. Stop and participant references must be valid
+##
+ ParticipantSelector.jsx - Enhanced Expense Participant Selection
+
+### Key Features
+- **Flexible Payment Model**: The person who paid can be separate from those who bear the cost
+- **Smart Calculations**: Real-time per-person amount calculations
+- **Visual Indicators**: Clear display of who paid vs who owes money
+- **Validation**: Prevents invalid selections while allowing flexible payment scenarios
+
+### Props Contract
+```javascript
+{
+  participants: Object[],           // Available participants
+  selectedParticipantIds: number[], // IDs of participants splitting the cost
+  onParticipantChange: function,    // Callback for participant selection changes
+  paidBy: number,                   // ID of participant who paid
+  onPaidByChange: function,         // Callback for payer selection changes
+  amount: number,                   // Total expense amount
+  showCalculations: boolean         // Whether to show calculation breakdown
+}
+```
+
+### Payment Scenarios Supported
+1. **Standard Split**: Payer is included in the cost split
+2. **Paying for Others**: Payer covers expense entirely for other participants
+3. **Mixed Scenarios**: Any combination of payer and cost bearers
+
+### Visual Feedback
+- Blue info message when payer is covering expense for others
+- Real-time calculation display showing per-person amounts
+- Clear distinction between "who paid" and "split between" sections

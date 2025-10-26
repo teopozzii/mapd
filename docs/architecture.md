@@ -36,6 +36,7 @@ App.jsx
 - Multi-itinerary selection logic (present in all pages)
 - Modal z-index system
 - Date sorting logic (affects Maps and Dashboard)
+- **Expense-Stop-Participant relationships** - **NEW HIGH RISK AREA**
 
 ### Medium Risk (Changes affect specific workflows)
 - `TicketManager.jsx` - Complex but isolated
@@ -75,7 +76,19 @@ App.jsx
           joinedStops: Array<number> // Stop IDs this participant has joined
         }
       ],
-      expenses: Array,
+      expenses: [
+        {
+          id: number,
+          description: string,
+          amount: number,
+          category: string,
+          date: string,
+          stopId: number | null,        // NEW: Associated stop
+          paidBy: number,               // NEW: Participant ID who paid
+          splitBetween: Array<number>,  // NEW: Participant IDs in split
+          perPersonAmount: number       // NEW: Calculated field
+        }
+      ],
       stops: Array,
       tickets: Array
     }
@@ -115,7 +128,9 @@ case 'ACTION_NAME':
 - `SELECT_ITINERARY`
 - `ADD_PARTICIPANT` - Includes joinedStops array
 - `REMOVE_PARTICIPANT`
-- `ADD_EXPENSE`
+- `ADD_EXPENSE` - **ENHANCED**: Now includes stopId and enhanced participant tracking
+- `UPDATE_EXPENSE` - **NEW**: For editing existing expenses
+- `DELETE_EXPENSE` - **NEW**: For removing expenses with validation
 - `ADD_ITINERARY_STOP`
 - `UPDATE_ITINERARY_STOP`
 - `ADD_TICKET`

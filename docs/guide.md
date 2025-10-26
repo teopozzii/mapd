@@ -173,6 +173,10 @@ This is the most complex part of your app - it compares fake airline/train price
   - A button to join/leave the stop yourself
   - A "View All" button to manage other participants
 - **Adding others**: Use the "Add Participant" button to invite others to your trip
+- **Participant details**: Click on any participant in the left panel to see:
+  - Their contact information
+  - All stops they've joined (in chronological order)
+  - Past vs. future stops with visual indicators
 
 ## Getting Help
 

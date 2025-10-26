@@ -40,6 +40,7 @@ const Participants = () => {
 
   const [showParticipantsModal, setShowParticipantsModal] = useState(false)
   const [selectedStopId, setSelectedStopId] = useState(null)
+  const [selectedParticipant, setSelectedParticipant] = useState(null)
 
   const toggleStopParticipation = (participantId, stopId) => {
     dispatch({
@@ -68,6 +69,39 @@ const Participants = () => {
     if (!currentUser) return false
     const userParticipant = participants.find(p => p.name === currentUser.name)
     return userParticipant ? isParticipantJoined(userParticipant, stopId) : false
+  }
+
+  // Sort stops chronologically (same logic as Maps page)
+  const sortStops = (stops) => {
+    const now = new Date()
+    const futureStops = []
+    const pastStops = []
+    
+    stops.forEach(stop => {
+      const stopDateTime = new Date(`${stop.date}T${stop.time || '00:00'}`)
+      if (stopDateTime < now) {
+        pastStops.push(stop)
+      } else {
+        futureStops.push(stop)
+      }
+    })
+    
+    // Future: earliest first, Past: most recent first
+    futureStops.sort((a, b) => new Date(`${a.date}T${a.time || '00:00'}`) - new Date(`${b.date}T${b.time || '00:00'}`))
+    pastStops.sort((a, b) => new Date(`${b.date}T${b.time || '00:00'}`) - new Date(`${a.date}T${a.time || '00:00'}`))
+    
+    return [...futureStops, ...pastStops]
+  }
+
+  const sortedItinerary = sortStops(itinerary)
+
+  // Get participant's joined stops in chronological order
+  const getParticipantStops = (participant) => {
+    if (!participant.joinedStops) return []
+    const joinedStops = sortedItinerary.filter(stop => 
+      participant.joinedStops.includes(stop.id)
+    )
+    return joinedStops
   }
 
   // If no itinerary is selected, show selection interface
@@ -228,7 +262,10 @@ const Participants = () => {
                 {participants.map((participant) => (
                   <div key={participant.id} className="border rounded-lg p-4">
                     <div className="flex justify-between items-start">
-                      <div className="flex-1">
+                      <div 
+                        className="flex-1 cursor-pointer hover:bg-gray-50 -m-2 p-2 rounded"
+                        onClick={() => setSelectedParticipant(participant)}
+                      >
                         <div className="flex items-center space-x-2 mb-2">
                           <h3 className="font-semibold text-lg">{participant.name}</h3>
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -254,6 +291,9 @@ const Participants = () => {
                               <span>{participant.phone}</span>
                             </div>
                           )}
+                          <div className="text-xs text-gray-500 mt-2">
+                            {getParticipantStops(participant).length} stops joined • Click to view details
+                          </div>
                         </div>
                       </div>
                       <button
@@ -277,7 +317,7 @@ const Participants = () => {
               <p className="text-gray-500">No stops planned yet</p>
             ) : (
               <div className="space-y-4">
-                {itinerary.map((stop) => (
+                {sortedItinerary.map((stop) => (
                   <div key={stop.id} className="border rounded-lg p-4">
                     <h3 className="font-semibold mb-3">{stop.name}</h3>
                     <p className="text-sm text-gray-600 mb-3">{stop.date} {stop.time && `at ${stop.time}`}</p>
@@ -344,7 +384,7 @@ const Participants = () => {
                 <div>
                   <h3 className="text-xl font-semibold">Manage Participants</h3>
                   <p className="text-sm text-gray-600">
-                    {itinerary.find(s => s.id === selectedStopId)?.name}
+                    {sortedItinerary.find(s => s.id === selectedStopId)?.name}
                   </p>
                 </div>
                 <button
@@ -388,6 +428,106 @@ const Participants = () => {
                     </button>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Participant Detail Modal */}
+      {selectedParticipant && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
+          <div className="bg-white rounded-lg w-full max-w-lg max-h-[80vh] overflow-y-auto">
+            <div className="p-6 border-b">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="text-xl font-semibold">{selectedParticipant.name}</h3>
+                  <div className="flex items-center space-x-2 mt-1">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      selectedParticipant.role === 'organizer' 
+                        ? 'bg-purple-100 text-purple-800'
+                        : selectedParticipant.role === 'guide'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-blue-100 text-blue-800'
+                    }`}>
+                      {selectedParticipant.role}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSelectedParticipant(null)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+            </div>
+            
+            <div className="p-6">
+              {/* Contact Info */}
+              {(selectedParticipant.email || selectedParticipant.phone) && (
+                <div className="mb-6">
+                  <h4 className="font-medium text-gray-900 mb-3">Contact Information</h4>
+                  <div className="space-y-2">
+                    {selectedParticipant.email && (
+                      <div className="flex items-center space-x-2 text-sm text-gray-600">
+                        <Mail className="h-4 w-4" />
+                        <span>{selectedParticipant.email}</span>
+                      </div>
+                    )}
+                    {selectedParticipant.phone && (
+                      <div className="flex items-center space-x-2 text-sm text-gray-600">
+                        <Phone className="h-4 w-4" />
+                        <span>{selectedParticipant.phone}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Joined Stops */}
+              <div>
+                <h4 className="font-medium text-gray-900 mb-3">
+                  Joined Stops ({getParticipantStops(selectedParticipant).length})
+                </h4>
+                {getParticipantStops(selectedParticipant).length === 0 ? (
+                  <p className="text-sm text-gray-500">Not participating in any stops yet</p>
+                ) : (
+                  <div className="space-y-3">
+                    {getParticipantStops(selectedParticipant).map((stop) => {
+                      const isPast = new Date(`${stop.date}T${stop.time || '00:00'}`) < new Date()
+                      return (
+                        <div 
+                          key={stop.id} 
+                          className={`border rounded-lg p-3 ${
+                            isPast ? 'bg-gray-50 border-gray-300' : 'bg-white'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <h5 className={`font-medium ${isPast ? 'text-gray-700' : 'text-gray-900'}`}>
+                                {stop.name}
+                              </h5>
+                              <p className={`text-sm ${isPast ? 'text-gray-500' : 'text-gray-600'}`}>
+                                {stop.date} {stop.time && `at ${stop.time}`}
+                              </p>
+                              {stop.description && (
+                                <p className={`text-sm mt-1 ${isPast ? 'text-gray-500' : 'text-gray-600'}`}>
+                                  {stop.description}
+                                </p>
+                              )}
+                            </div>
+                            {isPast && (
+                              <span className="bg-red-100 text-red-800 text-xs font-medium px-2 py-1 rounded-full">
+                                Past
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           </div>

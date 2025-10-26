@@ -233,3 +233,37 @@ const sortStops = (stops) => {
 - Import from 'lucide-react'
 - Standard size: `h-4 w-4` or `h-5 w-5`
 - Colors match context (blue for active, gray for inactive, red for warnings)
+## 
+Participants.jsx - People Management Page
+
+### Key State
+```javascript
+{
+  showForm: boolean,
+  formData: ParticipantForm,
+  showParticipantsModal: boolean,
+  selectedStopId: number | null,
+  selectedParticipant: Participant | null
+}
+```
+
+### Critical Functions
+- `toggleStopParticipation(participantId, stopId)` - Manages participant-stop relationships
+- `isParticipantJoined(participant, stopId)` - Checks if participant joined a stop
+- `getCurrentUserParticipation(stopId)` - Checks current user's participation
+- `sortStops(stops)` - Chronological sorting (same logic as Maps page)
+- `getParticipantStops(participant)` - Gets participant's joined stops in chronological order
+
+### UI Features
+- **Left Panel**: Clickable participant cards showing joined stop count
+- **Right Panel**: Chronologically sorted stops with participation controls
+- **Participant Detail Modal**: Shows contact info and chronological list of joined stops
+- **Stop Management Modal**: Manage all participants for a specific stop
+
+### Dependencies
+- Must handle itinerary selection like other pages
+- Must use proper participant data structure with joinedStops array
+- Must maintain chronological sorting consistency with Maps page
+
+### CRITICAL: Date Sorting Must Be Consistent
+The `sortStops` function must match exactly with Maps.jsx to ensure consistent ordering across the app.

@@ -16,6 +16,7 @@ If not, download from [nodejs.org](https://nodejs.org) - get the LTS version.
 2. Install everything: `npm install`
 3. Start the app: `npm run dev`
 4. Open your browser to the URL it shows (usually `http://localhost:5173`)
+5. **First time**: Enter your name - you'll be the organizer of all trips you create
 
 **That's it!** The app should open and you can click around.
 
@@ -165,6 +166,13 @@ When you click a stop, you get a popup with two tabs:
 - **Tickets**: Compare and book transportation
 
 This is the most complex part of your app - it compares fake airline/train prices.
+
+### The Participants System
+- **You're always included**: When you create an itinerary, you're automatically added as the organizer
+- **Managing participation**: In the Participants page, each stop shows:
+  - A button to join/leave the stop yourself
+  - A "View All" button to manage other participants
+- **Adding others**: Use the "Add Participant" button to invite others to your trip
 
 ## Getting Help
 

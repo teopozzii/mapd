@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useTrip } from '../context/TripContext'
-import { Plus, Users, Mail, Phone, Trash2, UserCheck, UserX } from 'lucide-react'
+import { Plus, Users, Mail, Phone, Trash2, UserCheck, UserX, X } from 'lucide-react'
 
 const Participants = () => {
   const { state, dispatch } = useTrip()
@@ -38,10 +38,36 @@ const Participants = () => {
     })
   }
 
+  const [showParticipantsModal, setShowParticipantsModal] = useState(false)
+  const [selectedStopId, setSelectedStopId] = useState(null)
+
   const toggleStopParticipation = (participantId, stopId) => {
-    // This would update participant's joined stops
-    // For now, we'll just show the concept
-    console.log('Toggle participation for participant', participantId, 'in stop', stopId)
+    dispatch({
+      type: 'TOGGLE_STOP_PARTICIPATION',
+      payload: { participantId, stopId }
+    })
+  }
+
+  const isParticipantJoined = (participant, stopId) => {
+    return participant.joinedStops && participant.joinedStops.includes(stopId)
+  }
+
+  const toggleMyParticipation = (stopId) => {
+    const currentUser = state.currentUser
+    if (currentUser) {
+      // Find current user in participants
+      const userParticipant = participants.find(p => p.name === currentUser.name)
+      if (userParticipant) {
+        toggleStopParticipation(userParticipant.id, stopId)
+      }
+    }
+  }
+
+  const getCurrentUserParticipation = (stopId) => {
+    const currentUser = state.currentUser
+    if (!currentUser) return false
+    const userParticipant = participants.find(p => p.name === currentUser.name)
+    return userParticipant ? isParticipantJoined(userParticipant, stopId) : false
   }
 
   // If no itinerary is selected, show selection interface
@@ -254,34 +280,51 @@ const Participants = () => {
                 {itinerary.map((stop) => (
                   <div key={stop.id} className="border rounded-lg p-4">
                     <h3 className="font-semibold mb-3">{stop.name}</h3>
-                    <p className="text-sm text-gray-600 mb-3">{stop.date}</p>
+                    <p className="text-sm text-gray-600 mb-3">{stop.date} {stop.time && `at ${stop.time}`}</p>
                     
                     {participants.length === 0 ? (
                       <p className="text-sm text-gray-500">No participants to assign</p>
                     ) : (
-                      <div className="space-y-2">
-                        {participants.map((participant) => (
-                          <div key={participant.id} className="flex items-center justify-between">
-                            <span className="text-sm">{participant.name}</span>
-                            <button
-                              onClick={() => toggleStopParticipation(participant.id, stop.id)}
-                              className="flex items-center space-x-1 text-sm"
-                            >
-                              {/* For demo, randomly show some as joined */}
-                              {Math.random() > 0.5 ? (
-                                <>
-                                  <UserCheck className="h-4 w-4 text-green-600" />
-                                  <span className="text-green-600">Joined</span>
-                                </>
-                              ) : (
-                                <>
-                                  <UserX className="h-4 w-4 text-gray-400" />
-                                  <span className="text-gray-400">Not joined</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        ))}
+                      <div className="space-y-3">
+                        {/* My participation toggle */}
+                        <div className="flex items-center justify-between p-2 bg-blue-50 rounded-md">
+                          <span className="text-sm font-medium text-blue-900">
+                            Me ({state.currentUser?.name})
+                          </span>
+                          <button
+                            onClick={() => toggleMyParticipation(stop.id)}
+                            className={`flex items-center space-x-1 text-sm px-3 py-1 rounded-full ${
+                              getCurrentUserParticipation(stop.id)
+                                ? 'bg-green-100 text-green-800 hover:bg-green-200'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            }`}
+                          >
+                            {getCurrentUserParticipation(stop.id) ? (
+                              <>
+                                <UserCheck className="h-4 w-4" />
+                                <span>Joined</span>
+                              </>
+                            ) : (
+                              <>
+                                <UserX className="h-4 w-4" />
+                                <span>Join</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* View all participants button */}
+                        {participants.length > 1 && (
+                          <button
+                            onClick={() => {
+                              setSelectedStopId(stop.id)
+                              setShowParticipantsModal(true)
+                            }}
+                            className="w-full text-sm text-blue-600 hover:text-blue-800 py-2 border border-blue-200 rounded-md hover:bg-blue-50"
+                          >
+                            View All Participants ({participants.length - 1} others)
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -291,6 +334,65 @@ const Participants = () => {
           </div>
         </div>
       </div>
+
+      {/* All Participants Modal */}
+      {showParticipantsModal && selectedStopId && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
+          <div className="bg-white rounded-lg w-full max-w-md max-h-[80vh] overflow-y-auto">
+            <div className="p-6 border-b">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="text-xl font-semibold">Manage Participants</h3>
+                  <p className="text-sm text-gray-600">
+                    {itinerary.find(s => s.id === selectedStopId)?.name}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowParticipantsModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+            </div>
+            
+            <div className="p-6">
+              <div className="space-y-3">
+                {participants.map((participant) => (
+                  <div key={participant.id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      <div>
+                        <p className="font-medium">{participant.name}</p>
+                        <p className="text-sm text-gray-500">{participant.role}</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => toggleStopParticipation(participant.id, selectedStopId)}
+                      className={`flex items-center space-x-1 text-sm px-3 py-1 rounded-full ${
+                        isParticipantJoined(participant, selectedStopId)
+                          ? 'bg-green-100 text-green-800 hover:bg-green-200'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
+                    >
+                      {isParticipantJoined(participant, selectedStopId) ? (
+                        <>
+                          <UserCheck className="h-4 w-4" />
+                          <span>Joined</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserX className="h-4 w-4" />
+                          <span>Join</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

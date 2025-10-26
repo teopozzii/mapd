@@ -4,6 +4,7 @@
 
 ```
 App.jsx
+├── UserSetup.jsx ──── TripContext.jsx (user identity)
 ├── Navbar.jsx
 └── Pages/
     ├── Dashboard.jsx ──┐
@@ -50,6 +51,13 @@ App.jsx
 
 ```javascript
 {
+  // User identity system
+  currentUser: {
+    id: number,
+    name: string,
+    createdAt: string
+  } | null,
+  
   // Multi-itinerary system
   itineraries: [
     {
@@ -57,7 +65,16 @@ App.jsx
       name: string,
       emojis: string,
       createdAt: string,
-      participants: Array,
+      participants: [
+        {
+          id: number,
+          name: string,
+          email: string,
+          phone: string,
+          role: 'organizer' | 'guide' | 'participant',
+          joinedStops: Array<number> // Stop IDs this participant has joined
+        }
+      ],
       expenses: Array,
       stops: Array,
       tickets: Array
@@ -93,15 +110,17 @@ case 'ACTION_NAME':
 ```
 
 ### Existing Actions (DO NOT BREAK)
-- `CREATE_ITINERARY`
+- `SET_CURRENT_USER` - Sets the current user identity
+- `CREATE_ITINERARY` - Auto-adds current user as organizer
 - `SELECT_ITINERARY`
-- `ADD_PARTICIPANT`
+- `ADD_PARTICIPANT` - Includes joinedStops array
 - `REMOVE_PARTICIPANT`
 - `ADD_EXPENSE`
 - `ADD_ITINERARY_STOP`
 - `UPDATE_ITINERARY_STOP`
 - `ADD_TICKET`
 - `UPDATE_TICKET_STATUS`
+- `TOGGLE_STOP_PARTICIPATION` - Manages participant-stop relationships
 
 ## Modal Z-Index Hierarchy (CRITICAL - DO NOT CHANGE)
 - Page overlay: `z-[9000]`

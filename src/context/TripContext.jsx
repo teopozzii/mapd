@@ -3,6 +3,9 @@ import React, { createContext, useContext, useReducer } from 'react'
 const TripContext = createContext()
 
 const initialState = {
+  // User identity system
+  currentUser: null, // { id, name, createdAt }
+  
   itineraries: [],
   currentItineraryId: null,
   // Legacy support - will be moved to current itinerary
@@ -14,11 +17,20 @@ const initialState = {
 
 function tripReducer(state, action) {
   switch (action.type) {
+    case 'SET_CURRENT_USER':
+      return {
+        ...state,
+        currentUser: action.payload
+      }
     case 'CREATE_ITINERARY':
       const newItinerary = {
         ...action.payload,
         id: Date.now(),
-        participants: [],
+        participants: state.currentUser ? [{
+          ...state.currentUser,
+          role: 'organizer',
+          joinedStops: [] // Array of stop IDs this participant has joined
+        }] : [],
         expenses: [],
         stops: [],
         tickets: []
@@ -40,12 +52,17 @@ function tripReducer(state, action) {
       }
     case 'ADD_PARTICIPANT':
       if (!state.currentItineraryId) return state
+      const newParticipant = { 
+        ...action.payload, 
+        id: Date.now(),
+        joinedStops: [] // Initialize empty joined stops array
+      }
       return {
         ...state,
-        participants: [...state.participants, { ...action.payload, id: Date.now() }],
+        participants: [...state.participants, newParticipant],
         itineraries: state.itineraries.map(it =>
           it.id === state.currentItineraryId
-            ? { ...it, participants: [...it.participants, { ...action.payload, id: Date.now() }] }
+            ? { ...it, participants: [...it.participants, newParticipant] }
             : it
         )
       }
@@ -128,6 +145,40 @@ function tripReducer(state, action) {
                   ticket.id === action.payload.id
                     ? { ...ticket, purchased: action.payload.purchased }
                     : ticket
+                )
+              }
+            : it
+        )
+      }
+    case 'TOGGLE_STOP_PARTICIPATION':
+      if (!state.currentItineraryId) return state
+      const { participantId, stopId } = action.payload
+      
+      return {
+        ...state,
+        participants: state.participants.map(participant =>
+          participant.id === participantId
+            ? {
+                ...participant,
+                joinedStops: participant.joinedStops.includes(stopId)
+                  ? participant.joinedStops.filter(id => id !== stopId) // Remove if already joined
+                  : [...participant.joinedStops, stopId] // Add if not joined
+              }
+            : participant
+        ),
+        itineraries: state.itineraries.map(it =>
+          it.id === state.currentItineraryId
+            ? {
+                ...it,
+                participants: it.participants.map(participant =>
+                  participant.id === participantId
+                    ? {
+                        ...participant,
+                        joinedStops: participant.joinedStops.includes(stopId)
+                          ? participant.joinedStops.filter(id => id !== stopId)
+                          : [...participant.joinedStops, stopId]
+                      }
+                    : participant
                 )
               }
             : it

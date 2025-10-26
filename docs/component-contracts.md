@@ -1,5 +1,28 @@
 # Component Contracts
 
+## UserSetup.jsx - User Identity Component
+
+### Props Contract
+No props - manages user setup flow
+
+### Internal State
+- `name`: string - User's name input
+
+### Dependencies
+- Must use `useTrip` for dispatching SET_CURRENT_USER
+- Renders full-screen until user is set
+
+## App.jsx - Main Application Container
+
+### User Flow
+1. Check if `state.currentUser` exists
+2. If not, render `UserSetup`
+3. If yes, render main application with routing
+
+### Dependencies
+- `UserSetup` component for initial user setup
+- All page components for main application
+
 ## TripContext.jsx - Central State Manager
 
 ### Exports
@@ -9,12 +32,27 @@
 ### State Contract
 ```javascript
 {
+  currentUser: {
+    id: number,
+    name: string,
+    createdAt: string
+  } | null,
   itineraries: Array<Itinerary>,
   currentItineraryId: number | null,
   participants: Array<Participant>,  // Legacy
   expenses: Array<Expense>,          // Legacy
   itinerary: Array<Stop>,           // Legacy
   tickets: Array<Ticket>            // Legacy
+}
+
+// Participant structure:
+{
+  id: number,
+  name: string,
+  email: string,
+  phone: string,
+  role: 'organizer' | 'guide' | 'participant',
+  joinedStops: Array<number> // Stop IDs this participant has joined
 }
 ```
 
